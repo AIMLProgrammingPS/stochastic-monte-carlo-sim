@@ -9,7 +9,7 @@
 ---
 
 ### Project Overview
-This research project utilizes high-performance computational modeling to analyze the variance of capital growth within non-independent probability environments. While most betting models assume independent trials (like coin flips), this engine simulates the "memory" of a card-deck system where the removal of elements shifts the underlying probability distribution.
+This research project utilizes high-performance computational modeling to analyze the variance of capital growth within non-independent probability environments. While most betting models assume independent trials (like coin flips), this engine simulates the "memory" of a card-deck system where the removal of elements shifts the underlying probability distribution. **This repository contains the source code and raw data for a study on Blackjack betting volatility. For a detailed breakdown of the mathematical results, see full_analysis.md.**
 
 The goal is to quantify the efficiency of the **Kelly Criterion** as a fractional betting strategy when faced with high volatility and shifting expected values (EV).
 
