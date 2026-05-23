@@ -2,11 +2,12 @@
 __pycache__/
 *.py[codz]
 *$py.class
-
+*.pyc
 # C extensions
 *.so
 
 # Distribution / packaging
+.DS_Store
 .Python
 build/
 develop-eggs/
@@ -217,3 +218,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .vscode/
+
+#Project
+data/*.csv

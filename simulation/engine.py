@@ -5,103 +5,108 @@ from models.player import Player
 from models.dealer import Dealer
 
 class MonteCarloEngine:
-    def __init__(self, num_hands=1000, initial_bankroll=10000):
+    def __init__(self, num_hands=1000, player=None):
         self.num_hands = num_hands
         self.deck = Deck()
-        self.player = Player(initial_bankroll)
         self.dealer = Dealer()
         self.history = []
+        # If no player is passed, we create a default one
+        self.player = player if player else Player(initial_bankroll=10000)
+
+    def _deal_card(self):
+        """Helper to deal a card and ensure the player 'sees' it for the count."""
+        card, reshuffled = self.deck.deal()
+        self.player.track_card(card)
+        return card
 
     def settle_bet(self, p_total, d_total, bet, is_blackjack=False):
-        """Standard Blackjack payout logic."""
         if p_total > 21:
-            return 0  # Player loses the bet already deducted
-        
+            return 0
         if is_blackjack:
-            # 3:2 Payout: Return original bet + 1.5x profit
             return bet + (bet * 1.5)
-            
         if d_total > 21 or p_total > d_total:
-            return bet * 2  # Win: Return original bet + 1x profit
+            return bet * 2
         elif p_total == d_total:
-            return bet  # Push: Return original bet (net $0)
+            return bet
         else:
-            return 0  # Loss: get $0 back
+            return 0
 
     def run_simulation(self):
-        print(f"Executing {self.num_hands} hands...")
+        print(f"Executing {self.num_hands:,} hands...")
         for i in range(self.num_hands):
-            base_bet = 10
-            # Step 1: Deduct initial bet
+            # PROGRESS TRACKER: Every 10% of the way
+            if i > 0 and i % (self.num_hands // 10) == 0:
+                print(f"--- { (i / self.num_hands) * 100:.0f}% Complete ({i:,} hands) ---")
+
+            # BANKRUPTCY GUARD: Stop if the player is broke
+            if self.player.bankroll <= 0:
+                print(f"Simulation ended early: Player went bankrupt at hand {i:,}")
+                # Fill remaining history with $0 to keep the CSV length consistent
+                for j in range(i, self.num_hands):
+                    self.history.append({"Hand": j, "Bankroll": 0})
+                break
+
+            # DYNAMIC BETTING
+            if hasattr(self.player, 'get_bet'):
+                base_bet = self.player.get_bet(self.deck.cards_dealt)
+            else:
+                base_bet = 10
+            
+            # Ensure player doesn't bet more than they have left
+            base_bet = min(base_bet, self.player.bankroll)
             self.player.bankroll -= base_bet
             
-            # Step 2: Initial Deal
-            p_hand = [self.deck.deal()[0], self.deck.deal()[0]]
-            d_upcard, _ = self.deck.deal()
-            # Dealer gets one upcard and one face down
-            self.dealer.hand = [d_upcard, self.deck.deal()[0]]
+            # Initial Deal
+            p_hand = [self._deal_card(), self._deal_card()]
+            d_upcard = self._deal_card()
+            self.dealer.hand = [d_upcard, self._deal_card()]
             
             active_hands = [[p_hand, base_bet]]
             final_hands = []
 
-            # Step 3: Player Turn (Handles Splits/Doubles/Hits)
+            # Player Turn
             idx = 0
             while idx < len(active_hands):
                 hand, bet = active_hands[idx]
-                
                 while True:
                     action = self.player.decide_action(hand, d_upcard)
-                    
-                    if action == "P": # SPLIT
-                        self.player.bankroll -= bet # Deduct additional bet
-                        card1, _ = self.deck.deal()
-                        card2, _ = self.deck.deal()
-                        active_hands[idx] = [[hand[0], card1], bet]
-                        active_hands.append([[hand[1], card2], bet])
-                        hand, bet = active_hands[idx] 
-                        continue # Re-evaluate new split hand
-                        
-                    elif action == "H": # HIT
-                        card, _ = self.deck.deal()
-                        hand.append(card)
+                    if action == "P":
+                        self.player.bankroll -= bet
+                        active_hands[idx] = [[hand[0], self._deal_card()], bet]
+                        active_hands.append([[hand[1], self._deal_card()], bet])
+                        hand, bet = active_hands[idx]
+                        continue
+                    elif action == "H":
+                        hand.append(self._deal_card())
                         if self.player.calculate_total(hand) >= 21: break
-                        
-                    elif action == "D": # DOUBLE
-                        self.player.bankroll -= bet # Deduct additional bet
-                        active_hands[idx][1] *= 2 # Double the bet amount
-                        card, _ = self.deck.deal()
-                        hand.append(card)
+                    elif action == "D":
+                        self.player.bankroll -= bet
+                        active_hands[idx][1] *= 2
+                        hand.append(self._deal_card())
                         break
-                        
-                    else: # STAND
-                        break
-                        
+                    else: break
                 final_hands.append(active_hands[idx])
                 idx += 1
 
-            # Step 4: Dealer Turn
-            # Dealer only plays if at least one player hand is still alive
+            # Dealer Turn
             any_active = any(self.player.calculate_total(h[0]) <= 21 for h in final_hands)
             if any_active:
-                self.dealer.play(self.deck)
+                while self.dealer.calculate_total() < 17:
+                    self.dealer.hand.append(self._deal_card())
             
-            # Step 5: Payouts
+            # Payouts
             d_total = self.dealer.calculate_total()
             for hand, bet in final_hands:
                 p_total = self.player.calculate_total(hand)
-                
-                # Check for Natural Blackjack (Only possible on original 2 cards, no splits)
                 is_bj = (p_total == 21 and len(hand) == 2 and len(final_hands) == 1 and d_total != 21)
-                
                 payout = self.settle_bet(p_total, d_total, bet, is_blackjack=is_bj)
                 self.player.bankroll += payout
 
-            # Log history
             self.history.append({"Hand": i, "Bankroll": self.player.bankroll})
             self.dealer.reset()
 
-    def export_data(self):
+    def export_data(self, filename='data/baseline_results.csv'):
         if not os.path.exists('data'):
             os.makedirs('data')
-        pd.DataFrame(self.history).to_csv('data/baseline_results.csv', index=False)
-        print("Data exported to data/baseline_results.csv")
+        pd.DataFrame(self.history).to_csv(filename, index=False)
+        print(f"Data exported to {filename}")
