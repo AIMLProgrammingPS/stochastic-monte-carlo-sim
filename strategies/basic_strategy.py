@@ -1,11 +1,10 @@
-# Decision Codes: H=Hit, S=Stand, D=Double, P=Split
-# Dealer Upcards: 2, 3, 4, 5, 6, 7, 8, 9, 10, A
+# Decision Codes: 
+# H = Hit, S = Stand, D = Double, P = Split
+
+# Index [0-9] maps to Dealer Upcards: [2, 3, 4, 5, 6, 7, 8, 9, 10, Ace]
 
 BASIC_STRATEGY = {
     "hard": {
-        20: ["S"] * 10,
-        19: ["S"] * 10,
-        18: ["S"] * 10,
         17: ["S"] * 10,
         16: ["S", "S", "S", "S", "S", "H", "H", "H", "H", "H"],
         15: ["S", "S", "S", "S", "S", "H", "H", "H", "H", "H"],
@@ -21,9 +20,26 @@ BASIC_STRATEGY = {
         5:  ["H"] * 10,
     },
     "soft": {
-        # Soft totals (hands with an Ace counted as 11)
-        # 19+ is always Stand. Here is Soft 18 as an example:
-        18: ["S", "D", "D", "D", "D", "S", "S", "H", "H", "H"]
-        # You can fill in Soft 13-17 based on standard strategy charts.
+        21: ["S"] * 10,
+        20: ["S"] * 10,
+        19: ["S", "S", "S", "S", "D", "S", "S", "S", "S", "S"],
+        18: ["S", "D", "D", "D", "D", "S", "S", "H", "H", "H"],
+        17: ["H", "D", "D", "D", "D", "H", "H", "H", "H", "H"],
+        16: ["H", "H", "D", "D", "D", "H", "H", "H", "H", "H"],
+        15: ["H", "H", "D", "D", "D", "H", "H", "H", "H", "H"],
+        14: ["H", "H", "H", "D", "D", "H", "H", "H", "H", "H"],
+        13: ["H", "H", "H", "D", "D", "H", "H", "H", "H", "H"],
+    },
+    "pairs": {
+        11: ["P"] * 10, # Aces
+        10: ["S"] * 10, # 10s (Never split 10s)
+        9:  ["P", "P", "P", "P", "P", "S", "P", "P", "S", "S"],
+        8:  ["P"] * 10, # Always split 8s
+        7:  ["P", "P", "P", "P", "P", "P", "H", "H", "H", "H"],
+        6:  ["P", "P", "P", "P", "P", "H", "H", "H", "H", "H"],
+        5:  ["D", "D", "D", "D", "D", "D", "D", "D", "H", "H"], # Treat 5,5 like a 10
+        4:  ["H", "H", "H", "P", "P", "H", "H", "H", "H", "H"],
+        3:  ["P", "P", "P", "P", "P", "P", "H", "H", "H", "H"],
+        2:  ["P", "P", "P", "P", "P", "P", "H", "H", "H", "H"],
     }
 }

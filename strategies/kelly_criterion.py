@@ -5,7 +5,7 @@ def calculate_kelly_fraction(b, p):
     Parameters:
     b (float): Net odds received on the wager (e.g., 1 for even money, 1.5 for Blackjack).
     p (float): Probability of winning the hand (dynamically calculated in advanced versions).
-    
+
     Returns:
     float: The fraction of the bankroll to wager (f*).
     """
